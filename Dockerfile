@@ -63,6 +63,12 @@ RUN ARCH=$(dpkg --print-architecture) \
     && rm -f /tmp/claude-desktop.deb /tmp/gh-release.json \
     && rm -rf /var/lib/apt/lists/*
 
+# ── claude-sync (encrypted WebDAV/S3 sync for Claude Code sessions) ──────────
+RUN apt-get update \
+    && apt-get install -y npm \
+    && npm install -g @tawandotorg/claude-sync \
+    && rm -rf /var/lib/apt/lists/*
+
 # ── Non-root user ──────────────────────────────────────────────────────────────
 RUN useradd -m -s /bin/bash "$USER" \
     && usermod -aG sudo "$USER" \
