@@ -69,13 +69,23 @@ RUN apt-get update \
     && npm install -g @tawandotorg/claude-sync \
     && rm -rf /var/lib/apt/lists/*
 
-# ── noVNC: default to scale-to-fit instead of native 1:1 ─────────────────────
+# ── noVNC: default to remote resizing instead of native 1:1 ──────────────────
 # The session is a fixed 1920x1080 canvas; without scaling, any browser
 # viewport shorter than that clips the bottom of the screen -- exactly where
-# the XFCE panel lives. noVNC's own default ('off') only bites new browser
-# profiles with no stored preference; sed leaves an existing user's manually-
-# chosen setting alone (it's an app-side default, not a forced override).
-RUN sed -i "s/UI.initSetting('resize', 'off')/UI.initSetting('resize', 'scale')/" \
+# the XFCE panel lives. 'scale' (client-side letterboxing) was tried first but
+# leaves visible gaps whenever the browser's aspect ratio isn't ~16:9, since it
+# never changes the actual session resolution. 'remote' asks TigerVNC to
+# actually resize the session to match the browser viewport (it snaps to the
+# nearest of its built-in preset resolutions -- confirmed via `xrandr` growing
+# a request for an unlisted 1600x900 with "cannot find mode" -- so expect a
+# close match, not always pixel-perfect) and empirically filled the window far
+# better. XFCE's panel correctly follows a live resolution change (RandR-aware
+# positioning, not just the static value baked in at container start) so this
+# doesn't reintroduce Gotcha #117. noVNC's own default ('off') only bites new
+# browser profiles with no stored preference; sed leaves an existing user's
+# manually-chosen setting alone (it's an app-side default, not a forced
+# override).
+RUN sed -i "s/UI.initSetting('resize', 'off')/UI.initSetting('resize', 'remote')/" \
     /usr/share/novnc/app/ui.js
 
 # ── Non-root user ──────────────────────────────────────────────────────────────
