@@ -69,6 +69,15 @@ RUN apt-get update \
     && npm install -g @tawandotorg/claude-sync \
     && rm -rf /var/lib/apt/lists/*
 
+# ── noVNC: default to scale-to-fit instead of native 1:1 ─────────────────────
+# The session is a fixed 1920x1080 canvas; without scaling, any browser
+# viewport shorter than that clips the bottom of the screen -- exactly where
+# the XFCE panel lives. noVNC's own default ('off') only bites new browser
+# profiles with no stored preference; sed leaves an existing user's manually-
+# chosen setting alone (it's an app-side default, not a forced override).
+RUN sed -i "s/UI.initSetting('resize', 'off')/UI.initSetting('resize', 'scale')/" \
+    /usr/share/novnc/app/ui.js
+
 # ── Non-root user ──────────────────────────────────────────────────────────────
 RUN useradd -m -s /bin/bash "$USER" \
     && usermod -aG sudo "$USER" \

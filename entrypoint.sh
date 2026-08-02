@@ -214,12 +214,16 @@ cat > "$HOME/.local/bin/claude-desktop" << 'EOF'
 #!/bin/bash
 set -e
 
-if [ -x /usr/bin/claude-desktop ]; then
+if [ -x /usr/bin/claude-desktop-unofficial ]; then
+  BIN=/usr/bin/claude-desktop-unofficial
+elif [ -x /usr/local/bin/claude-desktop-unofficial ]; then
+  BIN=/usr/local/bin/claude-desktop-unofficial
+elif [ -x /usr/bin/claude-desktop ]; then
   BIN=/usr/bin/claude-desktop
 elif [ -x /usr/local/bin/claude-desktop ]; then
   BIN=/usr/local/bin/claude-desktop
 else
-  echo "claude-desktop binary not found" >&2
+  echo "claude-desktop binary not found (checked claude-desktop-unofficial and claude-desktop under /usr/bin, /usr/local/bin)" >&2
   exit 127
 fi
 
