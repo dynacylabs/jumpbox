@@ -69,6 +69,9 @@ RUN apt-get update \
     && npm install -g @tawandotorg/claude-sync \
     && rm -rf /var/lib/apt/lists/*
 
+# ── Tailscale ──────────────────────────────────────────────────────────────────
+RUN curl -fsSL https://tailscale.com/install.sh | sh
+
 # ── noVNC: default to remote resizing instead of native 1:1 ──────────────────
 # The session is a fixed 1920x1080 canvas; without scaling, any browser
 # viewport shorter than that clips the bottom of the screen -- exactly where

@@ -17,6 +17,7 @@ Works on both **amd64** (Linux/Windows) and **arm64** (Apple Silicon).
 | Claude Desktop | AI assistant |
 | TigerVNC | X11 VNC server |
 | noVNC + websockify | Browser-based VNC client, no plugin needed |
+| Tailscale | Reach the container over your tailnet without exposing a port publicly |
 
 ## Requirements
 
@@ -33,6 +34,32 @@ VNC_GEOMETRY=1920x1080
 NOVNC_PORT=6080
 EOF
 ```
+
+### Tailscale (optional)
+
+To also reach the container over your tailnet instead of (or in addition
+to) a published port:
+
+1. Get a reusable, non-ephemeral auth key from the
+   [Tailscale admin console](https://login.tailscale.com/admin/settings/keys)
+   (reusable/non-ephemeral so the container keeps a stable identity across
+   restarts).
+2. Add it to `.env`:
+
+   ```bash
+   cat >> .env << 'EOF'
+   TS_AUTHKEY=tskey-auth-xxxxxxxxxxxx
+   TS_HOSTNAME=jumpbox
+   EOF
+   ```
+
+3. Start the container as usual. It registers on your tailnet under
+   `TS_HOSTNAME`, and its Tailscale identity persists across restarts in
+   `./data/tailscale` on the host.
+
+Leave `TS_AUTHKEY` blank and the container will instead print an
+interactive login URL to its logs (`docker compose logs -f jumpbox`) on
+first start.
 
 ## Usage
 
@@ -58,6 +85,8 @@ docker compose down
 
 The container runs with an internal home directory. Data inside the container does not persist across image rebuilds or container recreation unless you add your own bind mounts.
 
+The Tailscale state under `./data/tailscale` is bind-mounted by default, so the container's tailnet identity (and `TS_HOSTNAME`) survives a `docker compose down`/`up` or `--force-recreate` without needing a fresh auth key each time.
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -65,6 +94,8 @@ The container runs with an internal home directory. Data inside the container do
 | `VNC_PASSWORD` | `changeme` | Password required to connect via noVNC (max 8 characters) |
 | `VNC_GEOMETRY` | `1920x1080` | Desktop resolution |
 | `NOVNC_PORT` | `6080` | Host port the web interface is exposed on |
+| `TS_AUTHKEY` | _(empty)_ | Reusable Tailscale auth key; leave blank to log in interactively via the URL printed to the container logs |
+| `TS_HOSTNAME` | `jumpbox` | Hostname the container shows up as on your tailnet (MagicDNS) |
 
 Note: VNC authentication uses only the first 8 characters of `VNC_PASSWORD`.
 
@@ -98,11 +129,20 @@ services:
     container_name: jumpbox
     restart: unless-stopped
     shm_size: '2gb'
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
     ports:
       - "${NOVNC_PORT:-6080}:6080"
     environment:
       - VNC_PASSWORD=${VNC_PASSWORD:-changeme}
       - VNC_GEOMETRY=${VNC_GEOMETRY:-1920x1080}
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_HOSTNAME=${TS_HOSTNAME:-jumpbox}
+    volumes:
+      - ./data/tailscale:/var/lib/tailscale
 ```
 
 ## Adding apps to the dock

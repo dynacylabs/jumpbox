@@ -6,6 +6,33 @@ if [ ! -w "$HOME" ]; then
     sudo chown -R "$USER:$USER" "$HOME"
 fi
 
+# ── Tailscale ──────────────────────────────────────────────────────────────────
+# tailscaled needs root (to manage /dev/net/tun and routes), but this
+# container's entrypoint runs as the non-root "user" (see Dockerfile's
+# `USER $USER`) — so every tailscale command below goes through the
+# passwordless sudo already set up for that user, rather than re-running
+# the whole container as root.
+sudo mkdir -p /var/lib/tailscale /var/run/tailscale
+
+sudo tailscaled --state=/var/lib/tailscale/tailscaled.state \
+                 --socket=/var/run/tailscale/tailscaled.sock &
+
+for i in $(seq 1 20); do
+  sudo tailscale --socket=/var/run/tailscale/tailscaled.sock status >/dev/null 2>&1 && break
+  sleep 0.5
+done
+
+if [ -n "${TS_AUTHKEY}" ]; then
+  sudo tailscale --socket=/var/run/tailscale/tailscaled.sock up \
+    --authkey="${TS_AUTHKEY}" \
+    --hostname="${TS_HOSTNAME:-jumpbox}" \
+    --ssh=false
+else
+  sudo tailscale --socket=/var/run/tailscale/tailscaled.sock up \
+    --hostname="${TS_HOSTNAME:-jumpbox}" \
+    --ssh=false
+fi
+
 # ── VNC password ───────────────────────────────────────────────────────────────
 mkdir -p ~/.vnc
 printf '%s' "${VNC_PASSWORD:-changeme}" | vncpasswd -f > ~/.vnc/passwd
