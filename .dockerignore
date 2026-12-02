@@ -7,3 +7,9 @@
 **/*.sock
 **/S.gpg-agent*
 **/keyring-*/control
+
+# Runtime bind-mount data -- never needed at build time, and home1/ can
+# contain a live browser profile/cache with huge file counts that makes
+# the build context tar slow to assemble on this RAID (seen 2026-12-02).
+home1/
+tailscale/
