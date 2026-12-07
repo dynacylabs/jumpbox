@@ -18,6 +18,7 @@ Works on both **amd64** (Linux/Windows) and **arm64** (Apple Silicon).
 | TigerVNC | X11 VNC server |
 | noVNC + websockify | Browser-based VNC client, no plugin needed |
 | Tailscale | Reach the container over your tailnet without exposing a port publicly |
+| OpenSSH server | SSH access to the container as `user` |
 
 ## Requirements
 
@@ -75,6 +76,18 @@ http://localhost:6080/vnc.html
 
 Enter the VNC password when prompted. Firefox, VS Code, and a terminal will launch automatically inside the session.
 
+### SSH
+
+SSH is enabled by default:
+
+```bash
+ssh user@localhost -p 2222
+```
+
+Password login works out of the box with `SSH_PASSWORD` (default `changeme`
+— change this in `.env`). For key-based login instead, set
+`SSH_AUTHORIZED_KEYS` in `.env` to one or more public keys.
+
 To stop:
 
 ```bash
@@ -96,6 +109,9 @@ The Tailscale state under `./data/tailscale` is bind-mounted by default, so the 
 | `NOVNC_PORT` | `6080` | Host port the web interface is exposed on |
 | `TS_AUTHKEY` | _(empty)_ | Reusable Tailscale auth key; leave blank to log in interactively via the URL printed to the container logs |
 | `TS_HOSTNAME` | `jumpbox` | Hostname the container shows up as on your tailnet (MagicDNS) |
+| `SSH_PORT` | `2222` | Host port the SSH server is exposed on |
+| `SSH_PASSWORD` | `changeme` | Password for SSH login as `user` |
+| `SSH_AUTHORIZED_KEYS` | _(empty)_ | Public key(s) to install into `user`'s `~/.ssh/authorized_keys` for key-based login |
 
 Note: VNC authentication uses only the first 8 characters of `VNC_PASSWORD`.
 
@@ -136,11 +152,14 @@ services:
       - /dev/net/tun:/dev/net/tun
     ports:
       - "${NOVNC_PORT:-6080}:6080"
+      - "${SSH_PORT:-2222}:22"
     environment:
       - VNC_PASSWORD=${VNC_PASSWORD:-changeme}
       - VNC_GEOMETRY=${VNC_GEOMETRY:-1920x1080}
       - TS_AUTHKEY=${TS_AUTHKEY:-}
       - TS_HOSTNAME=${TS_HOSTNAME:-jumpbox}
+      - SSH_PASSWORD=${SSH_PASSWORD:-changeme}
+      - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
     volumes:
       - ./data/tailscale:/var/lib/tailscale
 ```

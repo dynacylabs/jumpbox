@@ -33,6 +33,27 @@ else
     --ssh=false
 fi
 
+# ── SSH ──────────────────────────────────────────────────────────────────────
+sudo mkdir -p /var/run/sshd
+sudo ssh-keygen -A >/dev/null
+
+sudo sed -i \
+    -e 's/^#\?PermitRootLogin.*/PermitRootLogin no/' \
+    -e 's/^#\?PubkeyAuthentication.*/PubkeyAuthentication yes/' \
+    /etc/ssh/sshd_config
+
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+if [ -n "${SSH_AUTHORIZED_KEYS}" ]; then
+    printf '%s\n' "${SSH_AUTHORIZED_KEYS}" > ~/.ssh/authorized_keys
+    chmod 600 ~/.ssh/authorized_keys
+fi
+
+echo "${USER}:${SSH_PASSWORD:-changeme}" | sudo chpasswd
+sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+
+sudo /usr/sbin/sshd
+
 # ── VNC password ───────────────────────────────────────────────────────────────
 mkdir -p ~/.vnc
 printf '%s' "${VNC_PASSWORD:-changeme}" | vncpasswd -f > ~/.vnc/passwd
