@@ -53,10 +53,14 @@ RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
 # ── Claude Desktop (amd64 + arm64) ────────────────────────────────────────────
 # Official Anthropic Linux packages were removed; use aaddrick/claude-desktop-debian
 # (community repackage, updated automatically on each Claude Desktop release).
+# Fetched with ADD (not a RUN+wget) so Docker revalidates this URL against its
+# HTTP headers on every build and busts the cache the moment a new release is
+# published -- a RUN step's cache key is just its command text, so it would
+# otherwise stay pinned to whatever was "latest" the first time it was built,
+# even on a plain `docker compose build` with no --no-cache.
+ADD https://api.github.com/repos/aaddrick/claude-desktop-debian/releases/latest /tmp/gh-release.json
 RUN ARCH=$(dpkg --print-architecture) \
     && apt-get update \
-    && wget -qO /tmp/gh-release.json \
-         "https://api.github.com/repos/aaddrick/claude-desktop-debian/releases/latest" \
     && DEB_URL=$(python3 -c "import json,sys;arch=sys.argv[1];data=json.load(open('/tmp/gh-release.json'));print(next(a['browser_download_url'] for a in data['assets'] if a['name'].endswith('_'+arch+'.deb')))" "$ARCH") \
     && wget -qO /tmp/claude-desktop.deb "$DEB_URL" \
     && apt-get install -y /tmp/claude-desktop.deb \
