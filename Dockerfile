@@ -51,6 +51,23 @@ RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
     && apt-get install -y code \
     && rm -rf /var/lib/apt/lists/*
 
+# ── code wrapper: Chromium's sandbox needs namespace privileges this
+# container doesn't grant (same class of problem the Claude Desktop wrapper
+# below works around), so the zygote fails with "Failed to move to new
+# namespace" and the window never appears -- confirmed by launching under a
+# real Xvnc session: it's silent (exits 0, no process survives) without
+# --no-sandbox, and starts normally with it. /usr/local/bin is ahead of
+# /usr/bin on PATH, so this wrapper is what `code` resolves to from a
+# terminal; the .desktop sed below points the taskbar/Whisker-menu launcher
+# at the same wrapper.
+RUN printf '%s\n' \
+        '#!/bin/bash' \
+        'exec /usr/bin/code --no-sandbox --disable-gpu --disable-dev-shm-usage "$@"' \
+        > /usr/local/bin/code \
+    && chmod +x /usr/local/bin/code \
+    && sed -i 's#/usr/share/code/code#/usr/local/bin/code#g' \
+        /usr/share/applications/com.microsoft.VSCode.desktop
+
 # ── Claude Desktop (amd64 + arm64) ────────────────────────────────────────────
 # Official Anthropic Linux packages were removed; use aaddrick/claude-desktop-debian
 # (community repackage, updated automatically on each Claude Desktop release).
