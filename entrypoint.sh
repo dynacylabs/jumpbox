@@ -357,8 +357,11 @@ cp -f "$HOME/.local/share/applications/claude-desktop-safe.desktop" \
     "$PANEL_CONF/launcher-6/claude-desktop-safe.desktop" 2>/dev/null || true
 [ -f /usr/share/applications/xfce4-terminal.desktop ] && \
     cp -f /usr/share/applications/xfce4-terminal.desktop "$PANEL_CONF/launcher-7/xfce4-terminal.desktop"
-[ -f /usr/share/applications/code.desktop ] && \
-    cp -f /usr/share/applications/code.desktop "$PANEL_CONF/launcher-8/code.desktop"
+# The Microsoft .deb ships its launcher as com.microsoft.VSCode.desktop, not
+# code.desktop -- copy it in under the "code.desktop" name the panel config
+# above references, so the launcher plugin's bare-filename lookup resolves.
+[ -f /usr/share/applications/com.microsoft.VSCode.desktop ] && \
+    cp -f /usr/share/applications/com.microsoft.VSCode.desktop "$PANEL_CONF/launcher-8/code.desktop"
 
 # ── Dock behavior: disable Plank, use fixed XFCE panel only ──────────────────
 # Plank has continued to reposition in fullscreen; disable it for deterministic
