@@ -63,6 +63,23 @@ Leave `TS_AUTHKEY` blank and the container will instead print an
 interactive login URL to its logs (`docker compose logs -f jumpbox`) on
 first start.
 
+Whenever `TS_AUTHKEY` is set, the entrypoint also runs `tailscale serve`
+to publish noVNC over the tailnet at `https://<TS_HOSTNAME>.<your-tailnet>.ts.net`,
+with Tailscale's own auto-provisioned HTTPS certificate — **not**
+`tailscale funnel`, so it's never reachable from the public internet. This
+is the real "instead of a published port" path: unlike the host-published
+`NOVNC_PORT` above (which binds `0.0.0.0` and is reachable from your whole
+LAN, not just the tailnet), `tailscale serve` only accepts connections
+from other devices on your own tailnet. If you want Tailscale-only access,
+drop the `ports:` entry for `NOVNC_PORT` from your compose file entirely
+and rely on the `https://...ts.net` URL instead.
+
+If `tailscale serve` fails on first start, check the container logs for a
+warning with a one-time setup link — **Serve** and **HTTPS Certificates**
+both need enabling once per tailnet in the
+[admin console](https://login.tailscale.com/admin/dns) before `tailscale
+serve` will work.
+
 ## Usage
 
 ```bash

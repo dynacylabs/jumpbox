@@ -418,4 +418,16 @@ echo "│  http://localhost:6080/vnc.html                            │"
 echo "└────────────────────────────────────────────────────────────┘"
 echo ""
 
+# ── Tailscale Serve ────────────────────────────────────────────────────────────
+# Same pattern as dynacylabs/claude-remote: publish noVNC over the tailnet via
+# `tailscale serve` (Tailscale-provisioned HTTPS, tailnet-only — never
+# `tailscale funnel`) instead of a host-published Docker port, which binds
+# 0.0.0.0 and is reachable from the whole LAN, not just the tailnet, and
+# bypasses Authelia entirely. Only runs when Tailscale is actually configured.
+if [ -n "${TS_AUTHKEY}" ]; then
+  sudo tailscale --socket=/var/run/tailscale/tailscaled.sock serve reset >/dev/null 2>&1 || true
+  sudo tailscale --socket=/var/run/tailscale/tailscaled.sock serve --bg http://127.0.0.1:6080 \
+    || echo "[entrypoint] warning: 'tailscale serve' failed to publish noVNC — run 'sudo tailscale --socket=/var/run/tailscale/tailscaled.sock serve --bg http://127.0.0.1:6080' by hand inside the container to see why (likely: Serve isn't enabled for this tailnet yet, or HTTPS Certificates isn't turned on — both are one-time steps in the admin console, and the command itself will print a setup link the first time)" >&2
+fi
+
 exec websockify --web /usr/share/novnc/ 6080 localhost:5901
