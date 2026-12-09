@@ -6,6 +6,41 @@ if [ ! -w "$HOME" ]; then
     sudo chown -R "$USER:$USER" "$HOME"
 fi
 
+# ── claude-sync (build from source on every start) ───────────────────────────
+# The published npm package lags the source repo, so build the tracked
+# branch straight from GitHub here instead -- this is what keeps a container
+# *recreate* (not just an image rebuild, since $HOME isn't persisted by
+# default) on the current version rather than a stale baseline. Non-fatal:
+# a failed build shouldn't block the desktop session from coming up.
+(
+    set -e
+    CLAUDE_SYNC_REPO="$HOME/workspace/claude-sync"
+    CLAUDE_SYNC_REF="${CLAUDE_SYNC_REF:-feat/desktop-sync-and-restart}"
+
+    mkdir -p "$HOME/workspace"
+    if [ -d "$CLAUDE_SYNC_REPO/.git" ]; then
+        git -C "$CLAUDE_SYNC_REPO" fetch origin
+    else
+        git clone https://github.com/dynacylabs/claude-sync.git "$CLAUDE_SYNC_REPO"
+    fi
+
+    if git -C "$CLAUDE_SYNC_REPO" rev-parse --verify "origin/${CLAUDE_SYNC_REF}" >/dev/null 2>&1; then
+        git -C "$CLAUDE_SYNC_REPO" checkout "$CLAUDE_SYNC_REF"
+        git -C "$CLAUDE_SYNC_REPO" pull --ff-only origin "$CLAUDE_SYNC_REF"
+    else
+        echo "claude-sync: branch '${CLAUDE_SYNC_REF}' no longer exists upstream -- building 'main' instead." >&2
+        git -C "$CLAUDE_SYNC_REPO" checkout main
+        git -C "$CLAUDE_SYNC_REPO" pull --ff-only origin main
+    fi
+
+    go build -C "$CLAUDE_SYNC_REPO" \
+        -ldflags "-X main.version=$(git -C "$CLAUDE_SYNC_REPO" describe --tags --always --dirty)" \
+        -o /tmp/claude-sync ./cmd/claude-sync
+    sudo mv /tmp/claude-sync /usr/local/bin/claude-sync
+    sudo chmod +x /usr/local/bin/claude-sync
+    echo "claude-sync: installed $(claude-sync --version)"
+) || echo "claude-sync: build failed, continuing without updating it" >&2
+
 # ── Tailscale ──────────────────────────────────────────────────────────────────
 # tailscaled needs root (to manage /dev/net/tun and routes), but this
 # container's entrypoint runs as the non-root "user" (see Dockerfile's

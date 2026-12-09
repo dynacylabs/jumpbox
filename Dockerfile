@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y \
     ssh \
     git \
     nano \
+    golang-go \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Firefox (Mozilla Team PPA – native .deb, supports amd64 + arm64) ──────────
@@ -68,10 +69,10 @@ RUN ARCH=$(dpkg --print-architecture) \
     && rm -rf /var/lib/apt/lists/*
 
 # ── claude-sync (encrypted WebDAV/S3 sync for Claude Code sessions) ──────────
-RUN apt-get update \
-    && apt-get install -y npm \
-    && npm install -g @tawandotorg/claude-sync \
-    && rm -rf /var/lib/apt/lists/*
+# Not installed here: the published npm package lags the source repo, so
+# entrypoint.sh builds it from github.com/dynacylabs/claude-sync at container
+# start instead, which keeps it current on every recreate, not just image
+# build. golang-go above is what entrypoint.sh builds it with.
 
 # ── Tailscale ──────────────────────────────────────────────────────────────────
 RUN curl -fsSL https://tailscale.com/install.sh | sh

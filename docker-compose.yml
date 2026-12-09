@@ -21,5 +21,6 @@ services:
       - TS_HOSTNAME=${TS_HOSTNAME:-jumpbox}
       - SSH_PASSWORD=${SSH_PASSWORD:-changeme}
       - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
+      - CLAUDE_SYNC_REF=${CLAUDE_SYNC_REF:-feat/desktop-sync-and-restart}
     volumes:
       - ./data/tailscale:/var/lib/tailscale

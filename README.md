@@ -19,6 +19,7 @@ Works on both **amd64** (Linux/Windows) and **arm64** (Apple Silicon).
 | noVNC + websockify | Browser-based VNC client, no plugin needed |
 | Tailscale | Reach the container over your tailnet without exposing a port publicly |
 | OpenSSH server | SSH access to the container as `user` |
+| claude-sync | Encrypted WebDAV/S3 sync for Claude Code sessions, built from source on every start |
 
 ## Requirements
 
@@ -112,6 +113,7 @@ The Tailscale state under `./data/tailscale` is bind-mounted by default, so the 
 | `SSH_PORT` | `2222` | Host port the SSH server is exposed on |
 | `SSH_PASSWORD` | `changeme` | Password for SSH login as `user` |
 | `SSH_AUTHORIZED_KEYS` | _(empty)_ | Public key(s) to install into `user`'s `~/.ssh/authorized_keys` for key-based login |
+| `CLAUDE_SYNC_REF` | `feat/desktop-sync-and-restart` | Branch of [dynacylabs/claude-sync](https://github.com/dynacylabs/claude-sync) built and installed on every container start |
 
 Note: VNC authentication uses only the first 8 characters of `VNC_PASSWORD`.
 
@@ -160,6 +162,7 @@ services:
       - TS_HOSTNAME=${TS_HOSTNAME:-jumpbox}
       - SSH_PASSWORD=${SSH_PASSWORD:-changeme}
       - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
+      - CLAUDE_SYNC_REF=${CLAUDE_SYNC_REF:-feat/desktop-sync-and-restart}
     volumes:
       - ./data/tailscale:/var/lib/tailscale
 ```
